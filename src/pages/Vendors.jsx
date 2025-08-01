@@ -1,30 +1,17 @@
 import { useEffect, useState } from "react";
 import adminApi from "../services/api";
 
-const CATEGORY_OPTIONS = [
-
-  "Sanchi Stupa",
-  "Warli House",
-  "Tiger Crafting",
-  "Bamboo Peacock",
-  "Miniaure Ship",
-  "Bamboo Trophy",
-  "Bamboo Ganesha",
-  "Bamboo Swords",
-  "Tribal Mask -1",
-  "Tribal Mask -2",
-  "Bamboo Dry Fruit Tray",
-  "Bamboo Tissue Paper Holder",
-  "Bamboo Strip Tray",
-  "Bamboo Mobile Booster",
-  "Bamboo Card-Pen Holder"
-];
-
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", password: "", category: [] });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    category: [],
+  });
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState({ field: "", message: "" });
   const [formSuccess, setFormSuccess] = useState("");
@@ -40,10 +27,14 @@ const Vendors = () => {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.vendors.getAll();
-      setVendors(res.data);
+      const [vendorsRes, categoriesRes] = await Promise.all([
+        adminApi.vendors.getAll(),
+        adminApi.categories.getActive(),
+      ]);
+      setVendors(vendorsRes.data);
+      setCategories(categoriesRes.data);
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to fetch vendors");
+      setError(err.response?.data?.error || "Failed to fetch data");
     } finally {
       setLoading(false);
     }
@@ -52,10 +43,12 @@ const Vendors = () => {
   const handleFormChange = (e) => {
     const { name, value, type, options } = e.target;
     if (type === "select-multiple") {
-      const selected = Array.from(options).filter(o => o.selected).map(o => o.value);
-      setForm(f => ({ ...f, [name]: selected }));
+      const selected = Array.from(options)
+        .filter((o) => o.selected)
+        .map((o) => o.value);
+      setForm((f) => ({ ...f, [name]: selected }));
     } else {
-      setForm(f => ({ ...f, [name]: value }));
+      setForm((f) => ({ ...f, [name]: value }));
     }
   };
 
@@ -71,9 +64,13 @@ const Vendors = () => {
       setDialogOpen(false);
       fetchVendors();
     } catch (err) {
-      const backendError = err.response?.data?.error || "Failed to create vendor";
+      const backendError =
+        err.response?.data?.error || "Failed to create vendor";
       if (backendError.includes("already exists")) {
-        setFormError({ field: "email", message: "A vendor with this email already exists." });
+        setFormError({
+          field: "email",
+          message: "A vendor with this email already exists.",
+        });
       } else {
         setFormError({ field: "general", message: backendError });
       }
@@ -83,13 +80,13 @@ const Vendors = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this vendor?')) return;
+    if (!window.confirm("Are you sure you want to delete this vendor?")) return;
     setDeletingId(id);
     try {
       await adminApi.vendors.delete(id);
       fetchVendors();
     } catch (err) {
-      alert('Failed to delete vendor.');
+      alert("Failed to delete vendor.");
     } finally {
       setDeletingId(null);
     }
@@ -139,12 +136,16 @@ const Vendors = () => {
                     name="email"
                     value={form.email}
                     onChange={handleFormChange}
-                    className={`w-full border rounded px-3 py-2 ${formError.field === 'email' ? 'border-red-500' : ''}`}
+                    className={`w-full border rounded px-3 py-2 ${
+                      formError.field === "email" ? "border-red-500" : ""
+                    }`}
                     required
                     autoComplete="off"
                   />
-                  {formError.field === 'email' && (
-                    <div className="text-red-500 text-sm mt-1">{formError.message}</div>
+                  {formError.field === "email" && (
+                    <div className="text-red-500 text-sm mt-1">
+                      {formError.message}
+                    </div>
                   )}
                 </div>
                 <div className="relative">
@@ -160,48 +161,109 @@ const Vendors = () => {
                   />
                   <span
                     className="absolute right-2 top-0 bottom-0 my-auto flex items-center h-full cursor-pointer text-gray-500 hover:text-green-600"
-                    style={{ height: '2.5rem' }}
+                    style={{ height: "2.5rem" }}
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
                     {showPassword ? (
                       // Eye-off SVG
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-5.523 0-10-4.477-10-10 0-1.657.403-3.22 1.125-4.575m1.664-2.13A9.956 9.956 0 0112 3c5.523 0 10 4.477 10 10 0 2.21-.715 4.25-1.925 5.925M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13.875 18.825A10.05 10.05 0 0112 19c-5.523 0-10-4.477-10-10 0-1.657.403-3.22 1.125-4.575m1.664-2.13A9.956 9.956 0 0112 3c5.523 0 10 4.477 10 10 0 2.21-.715 4.25-1.925 5.925M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                      </svg>
                     ) : (
                       // Eye SVG
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
                     )}
                   </span>
                 </div>
                 <div>
                   <label className="block mb-1 font-medium">Categories</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-32 overflow-y-auto border rounded px-3 py-2 bg-white">
-                    {CATEGORY_OPTIONS.map((cat) => (
-                      <label key={cat} className="flex items-center space-x-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          name="category"
-                          value={cat}
-                          checked={form.category.includes(cat)}
-                          onChange={e => {
-                            setForm(f => {
-                              if (e.target.checked) {
-                                return { ...f, category: [...f.category, cat] };
-                              } else {
-                                return { ...f, category: f.category.filter(c => c !== cat) };
-                              }
-                            });
-                          }}
-                        />
-                        <span>{cat}</span>
-                      </label>
-                    ))}
+                    {loading ? (
+                      <div className="col-span-2 text-center text-gray-500 py-2">
+                        Loading categories...
+                      </div>
+                    ) : categories.length === 0 ? (
+                      <div className="col-span-2 text-center text-gray-500 py-2">
+                        No categories available
+                      </div>
+                    ) : (
+                      categories.map((category) => (
+                        <label
+                          key={category._id}
+                          className="flex items-center space-x-2 cursor-pointer select-none"
+                        >
+                          <input
+                            type="checkbox"
+                            name="category"
+                            value={category.name}
+                            checked={form.category.includes(category.name)}
+                            onChange={(e) => {
+                              setForm((f) => {
+                                if (e.target.checked) {
+                                  return {
+                                    ...f,
+                                    category: [...f.category, category.name],
+                                  };
+                                } else {
+                                  return {
+                                    ...f,
+                                    category: f.category.filter(
+                                      (c) => c !== category.name
+                                    ),
+                                  };
+                                }
+                              });
+                            }}
+                          />
+                          <span>{category.name}</span>
+                        </label>
+                      ))
+                    )}
                   </div>
-                  <span className="text-xs text-gray-500">Select one or more categories</span>
+                  <span className="text-xs text-gray-500">
+                    Select one or more categories
+                  </span>
                 </div>
               </div>
-              {formError.field === 'general' && <div className="text-red-500 mt-2">{formError.message}</div>}
-              {formSuccess && <div className="text-green-600 mt-2">{formSuccess}</div>}
+              {formError.field === "general" && (
+                <div className="text-red-500 mt-2">{formError.message}</div>
+              )}
+              {formSuccess && (
+                <div className="text-green-600 mt-2">{formSuccess}</div>
+              )}
               <div className="flex justify-end mt-4">
                 <button
                   type="button"
@@ -245,7 +307,9 @@ const Vendors = () => {
             <tbody>
               {vendors.map((vendor) => (
                 <tr key={vendor._id} className="hover:bg-green-50">
-                  <td className="py-2 px-4 border-b font-medium">{vendor.name}</td>
+                  <td className="py-2 px-4 border-b font-medium">
+                    {vendor.name}
+                  </td>
                   <td className="py-2 px-4 border-b">{vendor.email}</td>
                   <td className="py-2 px-4 border-b">
                     {Array.isArray(vendor.category)
@@ -270,9 +334,40 @@ const Vendors = () => {
                       title="Delete Vendor"
                     >
                       {deletingId === vendor._id ? (
-                        <svg className="animate-spin h-5 w-5 inline" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+                        <svg
+                          className="animate-spin h-5 w-5 inline"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v8z"
+                          ></path>
+                        </svg>
                       ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-5 w-5 inline"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
                       )}
                     </button>
                   </td>
@@ -286,4 +381,4 @@ const Vendors = () => {
   );
 };
 
-export default Vendors; 
+export default Vendors;

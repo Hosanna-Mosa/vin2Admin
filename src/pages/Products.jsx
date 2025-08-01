@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import adminApi from "../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://vin2grow-latest-2.onrender.com";
+const API_URL =
+  import.meta.env.VITE_API_URL || "https://vin2grow-latest-2.onrender.com";
 
 const Loader = () => (
   <div className="fixed inset-0 z-50 bg-black bg-opacity-40 flex items-center justify-center">
     <div className="w-16 h-16 border-4 border-white border-t-green-500 rounded-full animate-spin"></div>
   </div>
 );
-
 
 const Products = () => {
   const [products, setProducts] = useState([]);
@@ -38,39 +38,35 @@ const Products = () => {
     isOfferActive: false,
   });
 
-  const CATEGORIES = [
-    "Shop all",
-    "Sanchi Stupa",
-    "Warli House",
-    "Tiger Crafting",
-    "Bamboo Peacock",
-    "Miniaure Ship",
-    "Bamboo Trophy",
-    "Bamboo Ganesha",
-    "Bamboo Swords",
-    "Tribal Mask -1",
-    "Tribal Mask -2",
-    "Bamboo Dry Fruit Tray",
-    "Bamboo Tissue Paper Holder",
-    "Bamboo Strip Tray",
-    "Bamboo Mobile Booster",
-    "Bamboo Card-Pen Holder"
-  ];
+  const [categories, setCategories] = useState([]);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCategory, setNewCategory] = useState({
+    name: "",
+    description: "",
+    image: null,
+    imagePreview: null,
+  });
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await adminApi.products.getAll();
-        setProducts(response.data);
+        const [productsResponse, categoriesResponse] = await Promise.all([
+          adminApi.products.getAll(),
+          adminApi.categories.getActive(),
+        ]);
+
+        setProducts(productsResponse.data);
+        setCategories(categoriesResponse.data);
+
         if (!toastShownRef.current) {
-          toast.success("Products loaded successfully");
+          toast.success("Data loaded successfully");
           toastShownRef.current = true;
         }
       } catch (error) {
-        console.error("Failed to load products:", error);
+        console.error("Failed to load data:", error);
         if (!toastShownRef.current) {
-          toast.error("Failed to load products");
+          toast.error("Failed to load data");
           toastShownRef.current = true;
         }
       } finally {
@@ -78,7 +74,7 @@ const Products = () => {
       }
     };
 
-    fetchProducts();
+    fetchData();
 
     return () => {
       toastShownRef.current = false;
@@ -139,110 +135,172 @@ const Products = () => {
     });
   };
 
-const handleSubmit = async (e) => {
-  setIsLoading(true)
-  e.preventDefault();
-  try {
-    const capitalizeCategory = (cat) => cat.replace(/\b\w/g, c => c.toUpperCase());
-    const formDataToSend = new FormData();
+  const handleSubmit = async (e) => {
+    setIsLoading(true);
+    e.preventDefault();
+    try {
+      const capitalizeCategory = (cat) =>
+        cat.replace(/\b\w/g, (c) => c.toUpperCase());
+      const formDataToSend = new FormData();
 
-    Object.keys(formData).forEach((key) => {
-      if (key !== "images" && key !== "imagePreviews") {
-        if (key === "category") {
-          formDataToSend.append(key, capitalizeCategory(formData[key]));
-        } else {
-          formDataToSend.append(key, formData[key]);
+      Object.keys(formData).forEach((key) => {
+        if (key !== "images" && key !== "imagePreviews") {
+          if (key === "category") {
+            formDataToSend.append(key, capitalizeCategory(formData[key]));
+          } else {
+            formDataToSend.append(key, formData[key]);
+          }
         }
+      });
+
+      // Only append new uploaded image files
+      if (formData.images.length > 0) {
+        formData.images.forEach((image) => {
+          formDataToSend.append("images", image);
+        });
       }
-    });
 
-    // Only append new uploaded image files
-    if (formData.images.length > 0) {
-      formData.images.forEach((image) => {
-        formDataToSend.append("images", image);
-      });
-    }
+      formDataToSend.append("isAvailable", true);
+      formDataToSend.append("expiryDays", 7);
 
-    formDataToSend.append("isAvailable", true);
-    formDataToSend.append("expiryDays", 7);
-
-    let response;
-    if (editingProductId) {
-     if (editingProductId) {
-      const images = formDataToSend.getAll("images");
-      toast.success("Product updated successfully!");
-    }    if (editingProductId) {
-      const images = formDataToSend.getAll("images");
-      images.forEach((img, idx) => {
-        if (img instanceof File) {
-          console.log(`Image ${idx}:`, img.name); // File name
-        } else {
-          console.log(`Image ${idx}:`, img); // Probably a string (URL or something else)
+      let response;
+      if (editingProductId) {
+        if (editingProductId) {
+          const images = formDataToSend.getAll("images");
+          toast.success("Product updated successfully!");
         }
+        if (editingProductId) {
+          const images = formDataToSend.getAll("images");
+          images.forEach((img, idx) => {
+            if (img instanceof File) {
+              console.log(`Image ${idx}:`, img.name); // File name
+            } else {
+              console.log(`Image ${idx}:`, img); // Probably a string (URL or something else)
+            }
+          });
+        }
+
+        toast.success("Product updated successfully!");
+      } else {
+        response = await adminApi.products.create(formDataToSend);
+        setIsLoading(false);
+        toast.success("Product created successfully!");
+      }
+
+      const productsResponse = await adminApi.products.getAll();
+      setProducts(productsResponse.data);
+
+      setIsModalOpen(false);
+      setEditingProductId(null);
+    } catch (error) {
+      console.error("Failed to save product:", error);
+      toast.error(error.response?.data?.error || "Failed to save product");
+    }
+  };
+
+  const handleEdit = async (product) => {
+    try {
+      setEditingProductId(product._id);
+      setFormData({
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        category: product.category,
+        stock: product.stock,
+        length: product.length || "",
+        width: product.width || "",
+        height: product.height || "",
+        images: product.images.map((image) => image), // No file objects for existing Cloudinary images
+        imagePreviews: product.images.map((image) => image), // Keep for preview
+        discount: product.discount || 0,
+        isDiscountActive: product.isDiscountActive || false,
+        discountStartDate: product.discountStartDate || "",
+        discountEndDate: product.discountEndDate || "",
+        offerPrice: product.offerPrice || "",
+        offerStartDate: product.offerStartDate || "",
+        offerEndDate: product.offerEndDate || "",
+        isOfferActive: product.isOfferActive || false,
       });
+      setIsModalOpen(true);
+    } catch (error) {
+      console.error("Failed to load product for editing:", error);
+      toast.error("Failed to load product for editing");
     }
-
-      toast.success("Product updated successfully!");
-    } else {
-      response = await adminApi.products.create(formDataToSend);
-      setIsLoading(false)
-      toast.success("Product created successfully!");
-    }
-
-    const productsResponse = await adminApi.products.getAll();
-    setProducts(productsResponse.data);
-
-    setIsModalOpen(false);
-    setEditingProductId(null);
-  } catch (error) {
-    console.error("Failed to save product:", error);
-    toast.error(error.response?.data?.error || "Failed to save product");
-  }
-};
-
-
-const handleEdit = async (product) => {
-  try {
-    setEditingProductId(product._id);
-    setFormData({
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      category: product.category,
-      stock: product.stock,
-      length: product.length || "",
-      width: product.width || "",
-      height: product.height || "",
-      images: product.images.map((image) => image), // No file objects for existing Cloudinary images
-      imagePreviews: product.images.map((image) => image), // Keep for preview
-      discount: product.discount || 0,
-      isDiscountActive: product.isDiscountActive || false,
-      discountStartDate: product.discountStartDate || "",
-      discountEndDate: product.discountEndDate || "",
-      offerPrice: product.offerPrice || "",
-      offerStartDate: product.offerStartDate || "",
-      offerEndDate: product.offerEndDate || "",
-      isOfferActive: product.isOfferActive || false,
-    });
-    setIsModalOpen(true);
-  } catch (error) {
-    console.error("Failed to load product for editing:", error);
-    toast.error("Failed to load product for editing");
-  }
-};
-
+  };
 
   const handleDelete = async (productId) => {
-    setIsLoading(true)
+    setIsLoading(true);
     try {
       await adminApi.products.delete(productId);
       const response = await adminApi.products.getAll();
       setProducts(response.data);
-      setIsLoading(false)
+      setIsLoading(false);
       toast.success("Product deleted successfully");
     } catch (error) {
       console.error("Failed to delete product:", error);
       toast.error(error.response?.data?.error || "Failed to delete product");
+    }
+  };
+
+  // Category Management Functions
+  const handleCategoryImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error("Image size should be less than 2MB");
+        return;
+      }
+      setNewCategory((prev) => ({
+        ...prev,
+        image: file,
+        imagePreview: URL.createObjectURL(file),
+      }));
+    }
+  };
+
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    if (!newCategory.name.trim()) {
+      toast.error("Category name is required");
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("name", newCategory.name.trim());
+      formData.append("description", newCategory.description.trim());
+      if (newCategory.image) {
+        formData.append("image", newCategory.image);
+      }
+
+      await adminApi.categories.create(formData);
+
+      // Refresh categories
+      const categoriesResponse = await adminApi.categories.getActive();
+      setCategories(categoriesResponse.data);
+
+      // Reset form
+      setNewCategory({
+        name: "",
+        description: "",
+        image: null,
+        imagePreview: null,
+      });
+
+      setShowCategoryModal(false);
+      toast.success("Category created successfully!");
+    } catch (error) {
+      console.error("Failed to create category:", error);
+      toast.error(error.response?.data?.error || "Failed to create category");
+    }
+  };
+
+  const refreshCategories = async () => {
+    try {
+      const categoriesResponse = await adminApi.categories.getActive();
+      setCategories(categoriesResponse.data);
+    } catch (error) {
+      console.error("Failed to refresh categories:", error);
     }
   };
 
@@ -289,13 +347,17 @@ const handleEdit = async (product) => {
           }}
           className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors duration-200 w-full md:w-auto flex items-center justify-center"
         >
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            className="h-5 w-5 mr-2" 
-            viewBox="0 0 20 20" 
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-5 w-5 mr-2"
+            viewBox="0 0 20 20"
             fill="currentColor"
           >
-            <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+              clipRule="evenodd"
+            />
           </svg>
           Add Product
         </button>
@@ -308,7 +370,6 @@ const handleEdit = async (product) => {
             key={product._id}
             className="bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 overflow-hidden flex flex-col border border-green-600"
           >
-            
             {/* Product Image */}
             <div className="w-full h-48 relative group overflow-hidden">
               {product.isOfferActive && (
@@ -327,15 +388,13 @@ const handleEdit = async (product) => {
                     <div className="absolute bottom-0 right-0 p-2 flex gap-2">
                       {product.images.slice(1).map((image, index) => (
                         <>
-            
-                       <img
-                          key={index}
-                          src={image.url}
-                          alt={`${product.name} ${index + 2}`}
-                          className="w-12 h-12 object-contain rounded-lg border-2 border-gray-800"
-                        />
+                          <img
+                            key={index}
+                            src={image.url}
+                            alt={`${product.name} ${index + 2}`}
+                            className="w-12 h-12 object-contain rounded-lg border-2 border-gray-800"
+                          />
                         </>
-                       
                       ))}
                     </div>
                   )}
@@ -352,10 +411,9 @@ const handleEdit = async (product) => {
                   {product.name}
                 </p>
                 <p className="text-xs text-gray-400">
-                  {product.length && product.width && product.height 
+                  {product.length && product.width && product.height
                     ? `${product.length}×${product.width}×${product.height} cm`
-                    : 'Dimensions not set'
-                  }
+                    : "Dimensions not set"}
                 </p>
               </div>
               <div className="mt-2 flex justify-between items-center">
@@ -363,7 +421,6 @@ const handleEdit = async (product) => {
                   ₹{product.price.toLocaleString()}
                 </span>
                 <div className="flex items-center space-x-2">
-
                   <button
                     onClick={() => handleDelete(product._id)}
                     className="text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded bg-gray-700"
@@ -455,21 +512,31 @@ const handleEdit = async (product) => {
                   <label className="block text-sm font-medium text-gray-300 mb-1">
                     Category
                   </label>
-                  <select
-                    name="category"
-                    value={formData.category}
-                    onChange={(e) =>
-                      setFormData({ ...formData, category: e.target.value })
-                    }
-                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    {CATEGORIES.map((category) => (
-                      <option key={category} value={category.toLowerCase()}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex gap-2">
+                    <select
+                      name="category"
+                      value={formData.category}
+                      onChange={(e) =>
+                        setFormData({ ...formData, category: e.target.value })
+                      }
+                      className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                      required
+                    >
+                      <option value="">Select a category</option>
+                      {categories.map((category) => (
+                        <option key={category._id} value={category.name}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setShowCategoryModal(true)}
+                      className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors duration-200 text-sm"
+                    >
+                      + Add New
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
@@ -537,7 +604,9 @@ const handleEdit = async (product) => {
                     {formData.imagePreviews.map((preview, index) => (
                       <div key={index} className="relative">
                         <img
-                          src={typeof preview === "string" ? preview : preview.url}
+                          src={
+                            typeof preview === "string" ? preview : preview.url
+                          }
                           alt={`Preview ${index + 1}`}
                           className="w-full h-32 object-contain rounded-lg border border-gray-600"
                         />
@@ -666,6 +735,128 @@ const handleEdit = async (product) => {
                     className="flex-1 bg-green-600 hover:bg-green-700 text-white px-2 py-1 text-sm rounded transition-colors duration-200"
                   >
                     {editingProductId ? "Update Product" : "Add Product"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category Creation Modal */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+          <div className="bg-gray-800 rounded-lg w-full max-w-md border border-green-600">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-white">
+                  Add New Category
+                </h2>
+                <button
+                  onClick={() => {
+                    setShowCategoryModal(false);
+                    setNewCategory({
+                      name: "",
+                      description: "",
+                      image: null,
+                      imagePreview: null,
+                    });
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateCategory} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Category Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={newCategory.name}
+                    onChange={(e) =>
+                      setNewCategory({ ...newCategory, name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                    placeholder="Enter category name"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    value={newCategory.description}
+                    onChange={(e) =>
+                      setNewCategory({
+                        ...newCategory,
+                        description: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                    rows="3"
+                    placeholder="Enter category description (optional)"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Category Image (Optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCategoryImageChange}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                  {newCategory.imagePreview && (
+                    <div className="mt-2">
+                      <img
+                        src={newCategory.imagePreview}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-md"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCategoryModal(false);
+                      setNewCategory({
+                        name: "",
+                        description: "",
+                        image: null,
+                        imagePreview: null,
+                      });
+                    }}
+                    className="flex-1 bg-gray-700 text-white px-4 py-2 rounded-md hover:bg-gray-600 transition-colors duration-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors duration-200"
+                  >
+                    Create Category
                   </button>
                 </div>
               </form>
