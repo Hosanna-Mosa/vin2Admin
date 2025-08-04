@@ -122,7 +122,11 @@ const Products = () => {
       const newImages = [...prev.images];
       const newPreviews = [...prev.imagePreviews];
 
-      URL.revokeObjectURL(newPreviews[index]);
+      // Only revoke URL if it's a blob URL (newly uploaded file)
+      const preview = newPreviews[index];
+      if (preview && preview.startsWith("blob:")) {
+        URL.revokeObjectURL(preview);
+      }
 
       newImages.splice(index, 1);
       newPreviews.splice(index, 1);
@@ -147,13 +151,28 @@ const Products = () => {
         if (key !== "images" && key !== "imagePreviews") {
           if (key === "category") {
             formDataToSend.append(key, capitalizeCategory(formData[key]));
+          } else if (key === "isDiscountActive" || key === "isOfferActive") {
+            // Ensure boolean values are properly formatted
+            formDataToSend.append(key, formData[key] ? "true" : "false");
+          } else if (
+            key === "price" ||
+            key === "stock" ||
+            key === "length" ||
+            key === "width" ||
+            key === "height" ||
+            key === "discount" ||
+            key === "offerPrice"
+          ) {
+            // Ensure numeric values are properly formatted
+            const value = formData[key];
+            formDataToSend.append(key, value === "" ? "0" : value.toString());
           } else {
             formDataToSend.append(key, formData[key]);
           }
         }
       });
 
-      // Only append new uploaded image files
+      // Handle images - same approach for both create and update
       if (formData.images.length > 0) {
         formData.images.forEach((image) => {
           formDataToSend.append("images", image);
@@ -165,25 +184,66 @@ const Products = () => {
 
       let response;
       if (editingProductId) {
-        if (editingProductId) {
-          const images = formDataToSend.getAll("images");
+        // Handle update for existing product
+        try {
+          response = await adminApi.products.update(
+            editingProductId,
+            formDataToSend
+          );
           toast.success("Product updated successfully!");
-        }
-        if (editingProductId) {
-          const images = formDataToSend.getAll("images");
-          images.forEach((img, idx) => {
-            if (img instanceof File) {
-              console.log(`Image ${idx}:`, img.name); // File name
-            } else {
-              console.log(`Image ${idx}:`, img); // Probably a string (URL or something else)
+        } catch (updateError) {
+          console.error("Update failed, trying without images:", updateError);
+
+          // If update with images fails, try without images
+          const formDataWithoutImages = new FormData();
+          Object.keys(formData).forEach((key) => {
+            if (key !== "images" && key !== "imagePreviews") {
+              if (key === "category") {
+                formDataWithoutImages.append(
+                  key,
+                  capitalizeCategory(formData[key])
+                );
+              } else if (
+                key === "isDiscountActive" ||
+                key === "isOfferActive"
+              ) {
+                // Ensure boolean values are properly formatted
+                formDataWithoutImages.append(
+                  key,
+                  formData[key] ? "true" : "false"
+                );
+              } else if (
+                key === "price" ||
+                key === "stock" ||
+                key === "length" ||
+                key === "width" ||
+                key === "height" ||
+                key === "discount" ||
+                key === "offerPrice"
+              ) {
+                // Ensure numeric values are properly formatted
+                const value = formData[key];
+                formDataWithoutImages.append(
+                  key,
+                  value === "" ? "0" : value.toString()
+                );
+              } else {
+                formDataWithoutImages.append(key, formData[key]);
+              }
             }
           });
-        }
+          formDataWithoutImages.append("isAvailable", true);
+          formDataWithoutImages.append("expiryDays", 7);
 
-        toast.success("Product updated successfully!");
+          response = await adminApi.products.update(
+            editingProductId,
+            formDataWithoutImages
+          );
+          toast.success("Product updated successfully! (Images unchanged)");
+        }
       } else {
+        // Handle create for new product
         response = await adminApi.products.create(formDataToSend);
-        setIsLoading(false);
         toast.success("Product created successfully!");
       }
 
@@ -192,26 +252,52 @@ const Products = () => {
 
       setIsModalOpen(false);
       setEditingProductId(null);
+      setIsLoading(false);
     } catch (error) {
       console.error("Failed to save product:", error);
       toast.error(error.response?.data?.error || "Failed to save product");
+      setIsLoading(false);
     }
   };
 
   const handleEdit = async (product) => {
     try {
       setEditingProductId(product._id);
+
+      // Find the matching category name from categories array
+      let selectedCategory = product.category;
+
+      if (categories.length > 0) {
+        const matchingCategory = categories.find(
+          (cat) => cat.name.toLowerCase() === product.category.toLowerCase()
+        );
+
+        if (matchingCategory) {
+          selectedCategory = matchingCategory.name;
+        } else {
+          // If no exact match, try to find a partial match
+          const partialMatch = categories.find(
+            (cat) =>
+              cat.name.toLowerCase().includes(product.category.toLowerCase()) ||
+              product.category.toLowerCase().includes(cat.name.toLowerCase())
+          );
+          if (partialMatch) {
+            selectedCategory = partialMatch.name;
+          }
+        }
+      }
+
       setFormData({
         name: product.name,
         description: product.description,
         price: product.price,
-        category: product.category,
+        category: selectedCategory,
         stock: product.stock,
         length: product.length || "",
         width: product.width || "",
         height: product.height || "",
-        images: product.images.map((image) => image), // No file objects for existing Cloudinary images
-        imagePreviews: product.images.map((image) => image), // Keep for preview
+        images: [], // Only new uploads go here
+        imagePreviews: product.images.map((image) => image.url || image), // Existing images for preview
         discount: product.discount || 0,
         isDiscountActive: product.isDiscountActive || false,
         discountStartDate: product.discountStartDate || "",
@@ -422,6 +508,12 @@ const Products = () => {
                 </span>
                 <div className="flex items-center space-x-2">
                   <button
+                    onClick={() => handleEdit(product)}
+                    className="text-blue-400 hover:text-blue-300 text-xs px-2 py-1 rounded bg-gray-700 mr-1"
+                  >
+                    Edit
+                  </button>
+                  <button
                     onClick={() => handleDelete(product._id)}
                     className="text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded bg-gray-700"
                   >
@@ -447,6 +539,26 @@ const Products = () => {
                   onClick={() => {
                     setIsModalOpen(false);
                     setEditingProductId(null);
+                    setFormData({
+                      name: "",
+                      description: "",
+                      price: "",
+                      category: "shop all",
+                      stock: "",
+                      length: "",
+                      width: "",
+                      height: "",
+                      images: [],
+                      imagePreviews: [],
+                      discount: 0,
+                      isDiscountActive: false,
+                      discountStartDate: "",
+                      discountEndDate: "",
+                      offerPrice: "",
+                      offerStartDate: "",
+                      offerEndDate: "",
+                      isOfferActive: false,
+                    });
                   }}
                   className="text-gray-400 hover:text-white"
                 >
@@ -600,13 +712,18 @@ const Products = () => {
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     Product Images (up to 4)
                   </label>
+                  {editingProductId && (
+                    <p className="text-xs text-yellow-400 mb-2">
+                      Note: When editing, adding new images will replace all
+                      existing images. Remove existing images first if you want
+                      to keep them.
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     {formData.imagePreviews.map((preview, index) => (
                       <div key={index} className="relative">
                         <img
-                          src={
-                            typeof preview === "string" ? preview : preview.url
-                          }
+                          src={preview}
                           alt={`Preview ${index + 1}`}
                           className="w-full h-32 object-contain rounded-lg border border-gray-600"
                         />
@@ -725,6 +842,26 @@ const Products = () => {
                     onClick={() => {
                       setIsModalOpen(false);
                       setEditingProductId(null);
+                      setFormData({
+                        name: "",
+                        description: "",
+                        price: "",
+                        category: "shop all",
+                        stock: "",
+                        length: "",
+                        width: "",
+                        height: "",
+                        images: [],
+                        imagePreviews: [],
+                        discount: 0,
+                        isDiscountActive: false,
+                        discountStartDate: "",
+                        discountEndDate: "",
+                        offerPrice: "",
+                        offerStartDate: "",
+                        offerEndDate: "",
+                        isOfferActive: false,
+                      });
                     }}
                     className="flex-1 bg-gray-700 text-white px-2 py-1 text-sm rounded hover:bg-gray-600 transition-colors duration-200"
                   >
