@@ -144,22 +144,24 @@ const Orders = () => {
   return (
     <div className="p-4 bg-gray-900 min-h-screen pb-20 md:pb-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-xl md:text-3xl font-bold text-white">Orders Management</h1>
+        <h1 className="text-xl md:text-3xl font-bold text-white">
+          Orders Management
+        </h1>
         <button
           onClick={fetchOrders}
           className="px-4 py-2 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center"
           disabled={isLoading}
         >
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            className="h-4 w-4 mr-2" 
-            viewBox="0 0 20 20" 
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 20 20"
             fill="currentColor"
           >
-            <path 
-              fillRule="evenodd" 
-              d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" 
-              clipRule="evenodd" 
+            <path
+              fillRule="evenodd"
+              d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+              clipRule="evenodd"
             />
           </svg>
           {isLoading ? "Refreshing..." : "Refresh"}
@@ -292,78 +294,166 @@ const Orders = () => {
                 </svg>
               </button>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="bg-gray-700 p-4 rounded-lg">
-                <h3 className="font-semibold text-green-400 mb-3">Order Information</h3>
+                <h3 className="font-semibold text-green-400 mb-3">
+                  Order Information
+                </h3>
                 <div className="space-y-2 text-sm">
-                  <p className="text-gray-300">Order ID: <span className="text-white">#{selectedOrder._id.slice(-6)}</span></p>
-                  <p className="text-gray-300">Customer: <span className="text-white">{selectedOrder.user?.name || "N/A"}</span></p>
-                  <p className="text-gray-300">Email: <span className="text-white">{selectedOrder.user?.email || "N/A"}</span></p>
-                  <p className="text-gray-300">Phone: <span className="text-white">{selectedOrder.user?.phone || "N/A"}</span></p>
-                  <p className="text-gray-300">Order Date: <span className="text-white">{formatDate(selectedOrder.createdAt)}</span></p>
-                  <p className="text-gray-300">Delivery Date: <span className="text-white">{formatDate(selectedOrder.deliveryDate)}</span></p>
-                  <p className="text-gray-300">Delivery Time: <span className="text-white">{formatTime(selectedOrder.deliveryTime)}</span></p>
+                  <p className="text-gray-300">
+                    Order ID:{" "}
+                    <span className="text-white">
+                      #{selectedOrder._id.slice(-6)}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Customer:{" "}
+                    <span className="text-white">
+                      {selectedOrder.user?.name || "N/A"}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Email:{" "}
+                    <span className="text-white">
+                      {selectedOrder.user?.email || "N/A"}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Phone:{" "}
+                    <span className="text-white">
+                      {selectedOrder.user?.phone || "N/A"}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Order Date:{" "}
+                    <span className="text-white">
+                      {formatDate(selectedOrder.createdAt)}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Delivery Date:{" "}
+                    <span className="text-white">
+                      {formatDate(selectedOrder.deliveryDate)}
+                    </span>
+                  </p>
+                  <p className="text-gray-300">
+                    Delivery Time:{" "}
+                    <span className="text-white">
+                      {formatTime(selectedOrder.deliveryTime)}
+                    </span>
+                  </p>
                 </div>
               </div>
-              
+
               <div className="bg-gray-700 p-4 rounded-lg">
-                <h3 className="font-semibold text-green-400 mb-3">Delivery Information</h3>
+                <h3 className="font-semibold text-green-400 mb-3">
+                  Delivery Information
+                </h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-300">Status:</span>
-                    <span className={`px-2 py-1 rounded-md text-xs font-semibold ${getStatusColor(selectedOrder.status)}`}>
+                    <span
+                      className={`px-2 py-1 rounded-md text-xs font-semibold ${getStatusColor(
+                        selectedOrder.status
+                      )}`}
+                    >
                       {getStatusLabel(selectedOrder.status)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-300">Payment Status:</span>
-                    <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
-                      selectedOrder.paymentStatus === 'paid' 
-                        ? 'bg-green-900 text-green-300' 
-                        : 'bg-yellow-900 text-yellow-300'
-                    }`}>
-                      {selectedOrder.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                    <span
+                      className={`px-2 py-1 rounded-md text-xs font-semibold ${
+                        selectedOrder.paymentStatus === "paid"
+                          ? "bg-green-900 text-green-300"
+                          : "bg-yellow-900 text-yellow-300"
+                      }`}
+                    >
+                      {selectedOrder.paymentStatus === "paid"
+                        ? "Paid"
+                        : "Pending"}
                     </span>
                   </div>
                   {selectedOrder.driver && (
                     <>
-                      <p className="text-gray-300">Driver: <span className="text-white">{selectedOrder.driver?.name || "N/A"}</span></p>
-                      <p className="text-gray-300">Driver Phone: <span className="text-white">{selectedOrder.driver?.phone || "N/A"}</span></p>
+                      <p className="text-gray-300">
+                        Driver:{" "}
+                        <span className="text-white">
+                          {selectedOrder.driver?.name || "N/A"}
+                        </span>
+                      </p>
+                      <p className="text-gray-300">
+                        Driver Phone:{" "}
+                        <span className="text-white">
+                          {selectedOrder.driver?.phone || "N/A"}
+                        </span>
+                      </p>
                     </>
                   )}
                   <p className="text-gray-300">
-                    Address: <span className="text-white">{selectedOrder.deliveryAddress?.street}, {selectedOrder.deliveryAddress?.city}, {selectedOrder.deliveryAddress?.state} - {selectedOrder.deliveryAddress?.pincode}</span>
+                    Address:{" "}
+                    <span className="text-white">
+                      {selectedOrder.deliveryAddress?.street},{" "}
+                      {selectedOrder.deliveryAddress?.city},{" "}
+                      {selectedOrder.deliveryAddress?.state} -{" "}
+                      {selectedOrder.deliveryAddress?.pincode}
+                    </span>
                   </p>
                 </div>
               </div>
             </div>
-            
+
             <div className="mb-6">
               <h3 className="font-semibold text-green-400 mb-3">Products</h3>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm border border-gray-700">
                   <thead className="bg-gray-700">
                     <tr>
-                      <th className="px-4 py-2 text-left text-gray-300">Product</th>
-                      <th className="px-4 py-2 text-left text-gray-300">Quantity</th>
-                      <th className="px-4 py-2 text-left text-gray-300">Price</th>
-                      <th className="px-4 py-2 text-left text-gray-300">Total</th>
+                      <th className="px-4 py-2 text-left text-gray-300">
+                        Product
+                      </th>
+                      <th className="px-4 py-2 text-left text-gray-300">
+                        Category
+                      </th>
+                      <th className="px-4 py-2 text-left text-gray-300">
+                        Quantity
+                      </th>
+                      <th className="px-4 py-2 text-left text-gray-300">
+                        Price
+                      </th>
+                      <th className="px-4 py-2 text-left text-gray-300">
+                        Total
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-700">
                     {selectedOrder.items.map((item, index) => (
                       <tr key={index} className="hover:bg-gray-700">
-                        <td className="px-4 py-2 text-white">{item.product?.name || "N/A"}</td>
-                        <td className="px-4 py-2 text-white">{item.quantity}</td>
-                        <td className="px-4 py-2 text-green-400">₹{item.price}</td>
-                        <td className="px-4 py-2 text-green-400">₹{item.quantity * item.price}</td>
+                        <td className="px-4 py-2 text-white">
+                          {item.product?.name || "N/A"}
+                        </td>
+                        <td className="px-4 py-2 text-white">
+                          {item.category || "N/A"}
+                        </td>
+                        <td className="px-4 py-2 text-white">
+                          {item.quantity}
+                        </td>
+                        <td className="px-4 py-2 text-green-400">
+                          ₹{item.price}
+                        </td>
+                        <td className="px-4 py-2 text-green-400">
+                          ₹{item.quantity * item.price}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="bg-gray-700">
                     <tr>
-                      <td colSpan="3" className="px-4 py-2 text-right text-gray-300 font-semibold">
+                      <td
+                        colSpan="3"
+                        className="px-4 py-2 text-right text-gray-300 font-semibold"
+                      >
                         Total Amount:
                       </td>
                       <td className="px-4 py-2 text-green-400 font-semibold">
@@ -374,14 +464,14 @@ const Orders = () => {
                 </table>
               </div>
             </div>
-            
+
             {selectedOrder.notes && (
               <div className="mb-6 bg-gray-700 p-4 rounded-lg">
                 <h3 className="font-semibold text-green-400 mb-2">Notes</h3>
                 <p className="text-gray-300 text-sm">{selectedOrder.notes}</p>
               </div>
             )}
-            
+
             <div className="flex justify-end">
               <button
                 onClick={() => setIsModalOpen(false)}
